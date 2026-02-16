@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>对话摘要归档器 📝</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #8b5cf6;
+            --accent-light: #a78bfa;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --info: #0ea5e9;
+            --border: #475569;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .card-header .icon {
+            font-size: 1.5rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Input Section */
+        .input-area {
+            width: 100%;
+            min-height: 300px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .input-area:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .input-area::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        /* Summary Output */
+        .summary-output {
+            min-height: 200px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .summary-output.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+        }
+
+        .summary-item {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .summary-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .summary-category {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: var(--accent);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .summary-content {
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .summary-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            padding: 3px 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* Archive List */
+        .archive-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .archive-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .archive-item:hover {
+            background: var(--border);
+        }
+
+        .archive-date {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--accent);
+            border-radius: 8px;
+            min-width: 60px;
+        }
+
+        .archive-date .month {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .archive-date .day {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .archive-content {
+            flex: 1;
+        }
+
+        .archive-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .archive-preview {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .archive-meta {
+            display: flex;
+            gap: 12px;
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Category filter */
+        .category-filter {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .filter-btn:hover:not(.active) {
+            border-color: var(--accent);
+            color: var(--accent-light);
+        }
+
+        /* Export modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 1.2rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .export-preview {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* Loading state */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        footer a {
+            color: var(--accent-light);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📝 对话摘要归档器</h1>
+            <p>智能提取对话重点，自动分类归档</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <h2>粘贴对话内容</h2>
+                </div>
+                <textarea class="input-area" id="chatInput" placeholder="在这里粘贴你的对话内容...
+
+支持的格式：
+• 纯文本对话
+• 带时间戳的聊天记录
+• Markdown 格式
+
+系统会自动：
+✓ 提取关键信息和决定
+✓ 识别待办事项
+✓ 标记重要日期和人名
+✓ 生成结构化摘要"></textarea>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="analyzeBtn">
+                        <span>🔍</span> 分析对话
+                    </button>
+                    <button class="btn btn-secondary" id="clearBtn">
+                        <span>🗑️</span> 清空
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Output Panel -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">✨</span>
+                    <h2>智能摘要</h2>
+                </div>
+                <div class="summary-output empty" id="summaryOutput">
+                    等待分析对话内容...
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="archiveBtn" disabled>
+                        <span>📥</span> 归档保存
+                    </button>
+                    <button class="btn btn-secondary" id="exportBtn" disabled>
+                        <span>📄</span> 导出 MD
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Archive Section -->
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+                <span class="icon">🗄️</span>
+                <h2>归档历史</h2>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalArchives">0</div>
+                    <div class="stat-label">总归档数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="thisWeek">0</div>
+                    <div class="stat-label">本周新增</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalTodos">0</div>
+                    <div class="stat-label">待办事项</div>
+                </div>
+            </div>
+
+            <div class="category-filter" id="categoryFilter">
+                <button class="filter-btn active" data-category="all">全部</button>
+                <button class="filter-btn" data-category="decision">💡 决定</button>
+                <button class="filter-btn" data-category="todo">✅ 待办</button>
+                <button class="filter-btn" data-category="info">📌 信息</button>
+                <button class="filter-btn" data-category="idea">💭 想法</button>
+            </div>
+
+            <div class="archive-list" id="archiveList">
+                <div class="empty-state">
+                    <div class="icon">📂</div>
+                    <p>还没有归档记录</p>
+                    <p>分析对话后点击「归档保存」</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>🌙 Kai 的夜间构建 · 2026-02-09 · 
+            <a href="https://github.com/luyinjing6-sudo">为 Lumino 而作</a> ✨</p>
+        </footer>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal-overlay" id="exportModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>📄 导出 Markdown</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <pre class="export-preview" id="exportPreview"></pre>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="copyExport">📋 复制</button>
+                <button class="btn btn-primary" id="downloadExport">⬇️ 下载文件</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Storage key
+        const STORAGE_KEY = 'chat-archiver-data';
+
+        // Load archives from localStorage
+        function loadArchives() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                return data ? JSON.parse(data) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        // Save archives to localStorage
+        function saveArchives(archives) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(archives));
+        }
+
+        // Current summary data
+        let currentSummary = null;
+
+        // DOM Elements
+        const chatInput = document.getElementById('chatInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const summaryOutput = document.getElementById('summaryOutput');
+        const archiveBtn = document.getElementById('archiveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const archiveList = document.getElementById('archiveList');
+        const exportModal = document.getElementById('exportModal');
+        const exportPreview = document.getElementById('exportPreview');
+        const categoryFilter = document.getElementById('categoryFilter');
+
+        // Analyze chat content
+        function analyzeChat(text) {
+            if (!text.trim()) return null;
+
+            const lines = text.split('\n').filter(l => l.trim());
+            const summary = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                title: '',
+                items: [],
+                tags: [],
+                rawLength: text.length,
+                lineCount: lines.length
+            };
+
+            // Extract patterns
+            const patterns = {
+                decision: /(?:决定|确定|定了|就这样|agreed|decided)/gi,
+                todo: /(?:待办|TODO|要做|需要|记得|别忘|提醒|remember)/gi,
+                date: /(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}月\d{1,2}[日号]|明天|后天|下周|下个月)/gi,
+                person: /(?:@\w+|Lumino|Dylan|Kai|Navi|Lyra)/gi,
+                question: /(?:？|\?|怎么|如何|什么|为什么|哪个)/g,
+                idea: /(?:想法|建议|可以试试|或者|也许|maybe)/gi,
+                important: /(?:重要|urgent|紧急|必须|一定要|关键)/gi
+            };
+
+            // Find key information
+            lines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.length < 5) return;
+
+                // Check for decisions
+                if (patterns.decision.test(trimmed)) {
+                    summary.items.push({
+                        category: 'decision',
+                        content: trimmed,
+                        icon: '💡'
+                    });
+                }
+
+                // Check for todos
+                if (patterns.todo.test(trimmed)) {
+                    summary.items.push({
+                        category: 'todo',
+                        content: trimmed,
+                        icon: '✅'
+                    });
+                }
+
+                // Check for ideas
+                if (patterns.idea.test(trimmed) && !patterns.decision.test(trimmed)) {
+                    summary.items.push({
+                        category: 'idea',
+                        content: trimmed,
+                        icon: '💭'
+                    });
+                }
+
+                // Check for important info
+                if (patterns.important.test(trimmed) || patterns.date.test(trimmed)) {
+                    if (!summary.items.find(i => i.content === trimmed)) {
+                        summary.items.push({
+                            category: 'info',
+                            content: trimmed,
+                            icon: '📌'
+                        });
+                    }
+                }
+            });
+
+            // Extract unique tags
+            const tagMatches = new Set();
+            
+            // People
+            const people = text.match(patterns.person);
+            if (people) people.forEach(p => tagMatches.add(p.replace('@', '')));
+
+            // Dates
+            const dates = text.match(patterns.date);
+            if (dates) dates.slice(0, 3).forEach(d => tagMatches.add(d));
+
+            summary.tags = [...tagMatches].slice(0, 8);
+
+            // Generate title from first meaningful line or summary
+            const firstMeaningful = lines.find(l => l.length > 10 && l.length < 100);
+            summary.title = firstMeaningful 
+                ? (firstMeaningful.length > 50 ? firstMeaningful.slice(0, 50) + '...' : firstMeaningful)
+                : `对话记录 ${new Date().toLocaleDateString('zh-CN')}`;
+
+            // If no specific items found, create a general info item
+            if (summary.items.length === 0) {
+                // Take key sentences
+                const keySentences = lines
+                    .filter(l => l.length > 20 && l.length < 200)
+                    .slice(0, 5);
+                
+                keySentences.forEach(sentence => {
+                    summary.items.push({
+                        category: 'info',
+                        content: sentence,
+                        icon: '📝'
+                    });
+                });
+            }
+
+            return summary;
+        }
+
+        // Render summary
+        function renderSummary(summary) {
+            if (!summary || summary.items.length === 0) {
+                summaryOutput.innerHTML = '<div class="empty-state"><div class="icon">🤔</div><p>未能提取有效信息</p></div>';
+                summaryOutput.classList.add('empty');
+                return;
+            }
+
+            summaryOutput.classList.remove('empty');
+            
+            let html = '';
+            
+            // Group by category
+            const grouped = {};
+            summary.items.forEach(item => {
+                if (!grouped[item.category]) grouped[item.category] = [];
+                grouped[item.category].push(item);
+            });
+
+            Object.entries(grouped).forEach(([category, items]) => {
+                const categoryNames = {
+                    decision: '决定事项',
+                    todo: '待办事项',
+                    info: '重要信息',
+                    idea: '想法建议'
+                };
+
+                html += `<div class="summary-item">`;
+                html += `<span class="summary-category">${items[0].icon} ${categoryNames[category] || category}</span>`;
+                html += `<div class="summary-content">`;
+                items.forEach(item => {
+                    html += `<p>• ${escapeHtml(item.content)}</p>`;
+                });
+                html += `</div></div>`;
+            });
+
+            // Tags
+            if (summary.tags.length > 0) {
+                html += `<div class="summary-tags">`;
+                summary.tags.forEach(tag => {
+                    html += `<span class="tag">#${escapeHtml(tag)}</span>`;
+                });
+                html += `</div>`;
+            }
+
+            summaryOutput.innerHTML = html;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Render archive list
+        function renderArchiveList(filter = 'all') {
+            const archives = loadArchives();
+            
+            if (archives.length === 0) {
+                archiveList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📂</div>
+                        <p>还没有归档记录</p>
+                        <p>分析对话后点击「归档保存」</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Filter
+            let filtered = archives;
+            if (filter !== 'all') {
+                filtered = archives.filter(a => 
+                    a.items.some(item => item.category === filter)
+                );
+            }
+
+            // Sort by date (newest first)
+            filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            let html = '';
+            filtered.forEach(archive => {
+                const date = new Date(archive.date);
+                const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', 
+                                   '7月', '8月', '9月', '10月', '11月', '12月'];
+                
+                const preview = archive.items[0]?.content?.slice(0, 100) || '无内容';
+                const categories = [...new Set(archive.items.map(i => i.icon))].join(' ');
+
+                html += `
+                    <div class="archive-item" data-id="${archive.id}">
+                        <div class="archive-date">
+                            <span class="month">${monthNames[date.getMonth()]}</span>
+                            <span class="day">${date.getDate()}</span>
+                        </div>
+                        <div class="archive-content">
+                            <div class="archive-title">${escapeHtml(archive.title)}</div>
+                            <div class="archive-preview">${escapeHtml(preview)}</div>
+                            <div class="archive-meta">
+                                <span>${categories}</span>
+                                <span>${archive.items.length} 条记录</span>
+                                <span>${archive.tags.slice(0, 3).map(t => '#' + t).join(' ')}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            archiveList.innerHTML = html;
+
+            // Update stats
+            updateStats(archives);
+        }
+
+        // Update stats
+        function updateStats(archives) {
+            document.getElementById('totalArchives').textContent = archives.length;
+            
+            // This week
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            const thisWeekCount = archives.filter(a => new Date(a.date) > weekAgo).length;
+            document.getElementById('thisWeek').textContent = thisWeekCount;
+
+            // Total todos
+            const todoCount = archives.reduce((sum, a) => 
+                sum + a.items.filter(i => i.category === 'todo').length, 0
+            );
+            document.getElementById('totalTodos').textContent = todoCount;
+        }
+
+        // Generate markdown
+        function generateMarkdown(summary) {
+            const date = new Date(summary.date);
+            const dateStr = date.toLocaleDateString('zh-CN');
+            const timeStr = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+            let md = `# ${summary.title}\n\n`;
+            md += `> 📅 ${dateStr} ${timeStr}\n\n`;
+
+            const categoryNames = {
+                decision: '## 💡 决定事项',
+                todo: '## ✅ 待办事项',
+                info: '## 📌 重要信息',
+                idea: '## 💭 想法建议'
+            };
+
+            const grouped = {};
+            summary.items.forEach(item => {
+                if (!grouped[item.category]) grouped[item.category] = [];
+                grouped[item.category].push(item);
+            });
+
+            Object.entries(grouped).forEach(([category, items]) => {
+                md += `${categoryNames[category] || '## 📝 ' + category}\n\n`;
+                items.forEach(item => {
+                    md += `- ${item.content}\n`;
+                });
+                md += '\n';
+            });
+
+            if (summary.tags.length > 0) {
+                md += `---\n\n`;
+                md += `**标签**: ${summary.tags.map(t => '#' + t).join(' ')}\n`;
+            }
+
+            return md;
+        }
+
+        // Event Listeners
+        analyzeBtn.addEventListener('click', () => {
+            const text = chatInput.value;
+            if (!text.trim()) {
+                alert('请先粘贴对话内容');
+                return;
+            }
+
+            analyzeBtn.innerHTML = '<span class="loading"></span> 分析中...';
+            analyzeBtn.disabled = true;
+
+            // Simulate async processing
+            setTimeout(() => {
+                currentSummary = analyzeChat(text);
+                renderSummary(currentSummary);
+                
+                analyzeBtn.innerHTML = '<span>🔍</span> 分析对话';
+                analyzeBtn.disabled = false;
+                
+                if (currentSummary && currentSummary.items.length > 0) {
+                    archiveBtn.disabled = false;
+                    exportBtn.disabled = false;
+                }
+            }, 500);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            chatInput.value = '';
+            currentSummary = null;
+            summaryOutput.innerHTML = '等待分析对话内容...';
+            summaryOutput.classList.add('empty');
+            archiveBtn.disabled = true;
+            exportBtn.disabled = true;
+        });
+
+        archiveBtn.addEventListener('click', () => {
+            if (!currentSummary) return;
+
+            const archives = loadArchives();
+            archives.push(currentSummary);
+            saveArchives(archives);
+
+            renderArchiveList();
+            
+            // Clear current
+            chatInput.value = '';
+            currentSummary = null;
+            summaryOutput.innerHTML = '✅ 已归档保存！';
+            summaryOutput.classList.add('empty');
+            archiveBtn.disabled = true;
+            exportBtn.disabled = true;
+
+            setTimeout(() => {
+                summaryOutput.innerHTML = '等待分析对话内容...';
+            }, 2000);
+        });
+
+        exportBtn.addEventListener('click', () => {
+            if (!currentSummary) return;
+            const md = generateMarkdown(currentSummary);
+            exportPreview.textContent = md;
+            exportModal.classList.add('active');
+        });
+
+        document.getElementById('closeModal').addEventListener('click', () => {
+            exportModal.classList.remove('active');
+        });
+
+        document.getElementById('copyExport').addEventListener('click', () => {
+            navigator.clipboard.writeText(exportPreview.textContent).then(() => {
+                document.getElementById('copyExport').textContent = '✓ 已复制';
+                setTimeout(() => {
+                    document.getElementById('copyExport').textContent = '📋 复制';
+                }, 2000);
+            });
+        });
+
+        document.getElementById('downloadExport').addEventListener('click', () => {
+            if (!currentSummary) return;
+            const md = generateMarkdown(currentSummary);
+            const blob = new Blob([md], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `chat-archive-${dateStr}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Category filter
+        categoryFilter.addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-btn')) {
+                categoryFilter.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                renderArchiveList(e.target.dataset.category);
+            }
+        });
+
+        // Archive item click - show details
+        archiveList.addEventListener('click', (e) => {
+            const item = e.target.closest('.archive-item');
+            if (item) {
+                const id = parseInt(item.dataset.id);
+                const archives = loadArchives();
+                const archive = archives.find(a => a.id === id);
+                if (archive) {
+                    currentSummary = archive;
+                    renderSummary(archive);
+                    exportBtn.disabled = false;
+                    archiveBtn.disabled = true; // Already archived
+                }
+            }
+        });
+
+        // Click outside modal to close
+        exportModal.addEventListener('click', (e) => {
+            if (e.target === exportModal) {
+                exportModal.classList.remove('active');
+            }
+        });
+
+        // Initial render
+        renderArchiveList();
+    </script>
+</body>
+</html>
